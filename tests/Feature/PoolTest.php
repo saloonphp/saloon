@@ -138,3 +138,23 @@ test('you can use pool with a mock client added and it wont send real requests',
     expect($successCount)->toEqual(4);
     expect($errorCount)->toEqual(1);
 });
+
+test('an exception thrown in response middleware is passed to the pool exception handler', function () {
+    $connector = new TestConnector;
+    $connector->withMockClient(new MockClient([
+        MockResponse::make(['name' => 'Sam']),
+    ]));
+    $connector->middleware()->onResponse(fn (Response $response) => throw new RuntimeException('Thrown from middleware'));
+
+    $reasons = [];
+
+    $connector->pool([new UserRequest])
+        ->withExceptionHandler(function (Throwable $reason) use (&$reasons) {
+            $reasons[] = $reason;
+        })
+        ->send()
+        ->wait();
+
+    expect($reasons)->toHaveCount(1);
+    expect($reasons[0])->toBeInstanceOf(RuntimeException::class);
+});

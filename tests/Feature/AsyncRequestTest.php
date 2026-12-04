@@ -65,6 +65,30 @@ test('an asynchronous response will still be passed through response middleware'
     expect($passed)->toBeTrue();
 });
 
+test('an asynchronous request resolves to the response returned by response middleware', function () {
+    $replacement = TestConnector::make()->send(new UserRequest, new MockClient([
+        MockResponse::make(['name' => 'Replaced']),
+    ]));
+
+    $request = new UserRequest;
+    $request->middleware()->onResponse(fn (Response $response) => $replacement);
+
+    $response = TestConnector::make()->sendAsync($request, new MockClient([
+        MockResponse::make(['name' => 'Sam']),
+    ]))->wait();
+
+    expect($response)->toBe($replacement);
+});
+
+test('an exception thrown in response middleware rejects the asynchronous request', function () {
+    $request = new UserRequest;
+    $request->middleware()->onResponse(fn (Response $response) => throw new RuntimeException('Thrown from middleware'));
+
+    TestConnector::make()->sendAsync($request, new MockClient([
+        MockResponse::make(['name' => 'Sam']),
+    ]))->wait();
+})->throws(RuntimeException::class, 'Thrown from middleware');
+
 test('an asynchronous request will return a custom response', function () {
     $mockClient = new MockClient([
         MockResponse::make(['foo' => 'bar']),

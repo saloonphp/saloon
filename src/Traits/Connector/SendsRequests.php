@@ -151,9 +151,7 @@ trait SendsRequests
                 $requestPromise = $sender->sendAsync($pendingRequest);
             }
 
-            $requestPromise->then(fn (Response $response) => $pendingRequest->executeResponsePipeline($response));
-
-            return $requestPromise;
+            return $requestPromise->then(fn (Response $response) => $pendingRequest->executeResponsePipeline($response));
         });
     }
 
