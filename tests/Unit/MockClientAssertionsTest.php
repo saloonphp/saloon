@@ -303,3 +303,37 @@ test('it can assert requests are sent in a specific order failure', function () 
         '/user',
     ]);
 })->expectException(ExpectationFailedException::class);
+
+test('it can assert different request classes are sent in a specific order', function () {
+    $mockClient = new MockClient([
+        MockResponse::make(['name' => 'Sam']),
+        MockResponse::make(['error' => 'Server Error']),
+    ]);
+
+    $connector = new TestConnector;
+
+    $connector->send(new UserRequest, $mockClient);
+    $connector->send(new ErrorRequest, $mockClient);
+
+    $mockClient->assertSentInOrder([
+        UserRequest::class,
+        ErrorRequest::class,
+    ]);
+});
+
+test('it can assert different request classes are sent in a specific order failure', function () {
+    $mockClient = new MockClient([
+        MockResponse::make(['error' => 'Server Error']),
+        MockResponse::make(['name' => 'Sam']),
+    ]);
+
+    $connector = new TestConnector;
+
+    $connector->send(new ErrorRequest, $mockClient);
+    $connector->send(new UserRequest, $mockClient);
+
+    $mockClient->assertSentInOrder([
+        UserRequest::class,
+        ErrorRequest::class,
+    ]);
+})->expectException(ExpectationFailedException::class);
