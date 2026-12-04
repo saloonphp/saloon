@@ -363,6 +363,8 @@ class MockClient
             if ($recordedResponse->getPendingRequest()->getRequest() instanceof $request) {
                 return $recordedResponse;
             }
+
+            return null;
         }
 
         $lastRequest = $this->getLastRequest();
