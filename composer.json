@@ -32,7 +32,7 @@
         "friendsofphp/php-cs-fixer": "^3.5",
         "illuminate/collections": "^10.0 || ^11.0 || ^12.0",
         "league/flysystem": "^3.0",
-        "pestphp/pest": "^2.36.0 || ^3.8.2 || ^4.1.4",
+        "pestphp/pest": "^2.36.0 || ^3.8.2 || ^4.1.4 || ^5.0.0",
         "phpstan/phpstan": "^2.1.13",
         "saloonphp/xml-wrangler": "^1.1",
         "spatie/invade": "^2.1",
