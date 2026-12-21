@@ -160,9 +160,6 @@ class Pool
             }
         };
 
-        // Next we'll use an EachPromise which accepts an iterator of
-        // requests and will process them as the concurrency we set.
-
         // Promises passed in directly may reject with any reason, so we'll
         // wrap non-throwables in a RejectionException for the handler.
 
@@ -171,6 +168,9 @@ class Pool
         $rejected = is_null($exceptionHandler) ? null : static function (mixed $reason, int|string $key, PromiseInterface $poolAggregate) use ($exceptionHandler): void {
             $exceptionHandler(Create::exceptionFor($reason), $key, $poolAggregate);
         };
+
+        // Next we'll use an EachPromise which accepts an iterator of
+        // requests and will process them as the concurrency we set.
 
         $eachPromise = new EachPromise($preparedRequests(), [
             'concurrency' => $this->concurrency,
