@@ -6,6 +6,7 @@ namespace Saloon\Http;
 
 use Closure;
 use Generator;
+use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\EachPromise;
 use GuzzleHttp\Promise\PromiseInterface;
 use Saloon\Exceptions\InvalidPoolItemException;
@@ -29,7 +30,7 @@ class Pool
     /**
      * Handle Exception Callback
      *
-     * @var \Closure(mixed, array-key, \GuzzleHttp\Promise\PromiseInterface): (void)|null
+     * @var \Closure(\Throwable, array-key, \GuzzleHttp\Promise\PromiseInterface): (void)|null
      */
     protected ?Closure $exceptionHandler = null;
 
@@ -53,7 +54,7 @@ class Pool
      * @param iterable<\GuzzleHttp\Promise\PromiseInterface|\Saloon\Http\Request>|callable(\Saloon\Http\Connector): iterable<\GuzzleHttp\Promise\PromiseInterface|\Saloon\Http\Request> $requests
      * @param int|callable(int $pendingRequests): (int) $concurrency
      * @param callable(\Saloon\Http\Response, array-key $key, \GuzzleHttp\Promise\PromiseInterface $poolAggregate): (void)|null $responseHandler
-     * @param callable(mixed $reason, array-key $key, \GuzzleHttp\Promise\PromiseInterface $poolAggregate): (void)|null $exceptionHandler
+     * @param callable(\Throwable $reason, array-key $key, \GuzzleHttp\Promise\PromiseInterface $poolAggregate): (void)|null $exceptionHandler
      */
     public function __construct(Connector $connector, iterable|callable $requests = [], int|callable $concurrency = 5, callable|null $responseHandler = null, callable|null $exceptionHandler = null)
     {
@@ -86,7 +87,7 @@ class Pool
     /**
      * Specify a callback to happen for each failed request
      *
-     * @param callable(mixed $reason, array-key $key, \GuzzleHttp\Promise\PromiseInterface $poolAggregate): (void) $callable
+     * @param callable(\Throwable $reason, array-key $key, \GuzzleHttp\Promise\PromiseInterface $poolAggregate): (void) $callable
      * @return $this
      */
     public function withExceptionHandler(callable $callable): static
@@ -162,10 +163,19 @@ class Pool
         // Next we'll use an EachPromise which accepts an iterator of
         // requests and will process them as the concurrency we set.
 
+        // Promises passed in directly may reject with any reason, so we'll
+        // wrap non-throwables in a RejectionException for the handler.
+
+        $exceptionHandler = $this->exceptionHandler;
+
+        $rejected = is_null($exceptionHandler) ? null : static function (mixed $reason, int|string $key, PromiseInterface $poolAggregate) use ($exceptionHandler): void {
+            $exceptionHandler(Create::exceptionFor($reason), $key, $poolAggregate);
+        };
+
         $eachPromise = new EachPromise($preparedRequests(), [
             'concurrency' => $this->concurrency,
             'fulfilled' => $this->responseHandler,
-            'rejected' => $this->exceptionHandler,
+            'rejected' => $rejected,
         ]);
 
         return $eachPromise->promise();

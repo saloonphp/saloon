@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 use Saloon\Http\Response;
+use GuzzleHttp\Promise\Create;
 use Saloon\Http\PendingRequest;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Promise\RejectionException;
 use Saloon\Exceptions\Request\RequestException;
 use Saloon\Tests\Fixtures\Requests\UserRequest;
 use Saloon\Tests\Fixtures\Requests\ErrorRequest;
@@ -87,6 +89,23 @@ test('if a pool has a request that cannot connect it will be caught in the handl
     $promise->wait();
 
     expect($count)->toEqual(5);
+});
+
+test('a pooled promise rejected with a non-throwable reaches the exception handler as a RejectionException', function () {
+    $connector = new TestConnector;
+    $reasons = [];
+
+    $pool = $connector->pool([Create::rejectionFor('nope')]);
+
+    $pool->withExceptionHandler(function (Throwable $reason) use (&$reasons) {
+        $reasons[] = $reason;
+    });
+
+    $pool->send()->wait();
+
+    expect($reasons)->toHaveCount(1);
+    expect($reasons[0])->toBeInstanceOf(RejectionException::class);
+    expect($reasons[0]->getReason())->toBe('nope');
 });
 
 test('you can use pool with a mock client added and it wont send real requests', function () {
