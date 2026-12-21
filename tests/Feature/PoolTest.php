@@ -108,6 +108,12 @@ test('a pooled promise rejected with a non-throwable reaches the exception handl
     expect($reasons[0]->getReason())->toBe('nope');
 });
 
+test('a pool without an exception handler settles when a promise rejects', function () {
+    $pool = (new TestConnector)->pool([Create::rejectionFor('nope')]);
+
+    expect($pool->send()->wait())->toBeNull();
+});
+
 test('you can use pool with a mock client added and it wont send real requests', function () {
     $mockResponses = [
         MockResponse::make(['name' => 'Sam']),
