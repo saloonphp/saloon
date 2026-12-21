@@ -37,7 +37,7 @@ jobs:
         run: ./vendor/bin/php-cs-fixer fix --allow-risky=yes
 
       - name: Commit Changes
-        uses: stefanzweifel/git-auto-commit-action@b863ae1933cb653a53c021fe36dbb774e1fb9403 # v5.2.0
+        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7.3.1
         with:
           commit_message: 🪄 Code Style Fixes
           commit_options: '--no-verify'
