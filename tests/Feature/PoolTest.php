@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 use Saloon\Http\Response;
+use GuzzleHttp\Promise\Create;
 use Saloon\Http\PendingRequest;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Promise\RejectionException;
 use Saloon\Exceptions\Request\RequestException;
 use Saloon\Tests\Fixtures\Requests\UserRequest;
 use Saloon\Tests\Fixtures\Requests\ErrorRequest;
@@ -87,6 +89,46 @@ test('if a pool has a request that cannot connect it will be caught in the handl
     $promise->wait();
 
     expect($count)->toEqual(5);
+});
+
+test('a pooled promise rejected with a non-throwable reaches the exception handler as a RejectionException', function () {
+    $connector = new TestConnector;
+    $reasons = [];
+
+    $pool = $connector->pool([Create::rejectionFor('nope')]);
+
+    $pool->withExceptionHandler(function (Throwable $reason) use (&$reasons) {
+        $reasons[] = $reason;
+    });
+
+    $pool->send()->wait();
+
+    expect($reasons)->toHaveCount(1);
+    expect($reasons[0])->toBeInstanceOf(RejectionException::class);
+    expect($reasons[0]->getReason())->toBe('nope');
+});
+
+test('the exception handler receives keys of any type the iterable yields', function () {
+    $key = new stdClass;
+    $receivedKeys = [];
+
+    $pool = (new TestConnector)->pool((function () use ($key) {
+        yield $key => Create::rejectionFor('nope');
+    })());
+
+    $pool->withExceptionHandler(function (Throwable $reason, mixed $receivedKey) use (&$receivedKeys) {
+        $receivedKeys[] = $receivedKey;
+    });
+
+    $pool->send()->wait();
+
+    expect($receivedKeys)->toBe([$key]);
+});
+
+test('a pool without an exception handler settles when a promise rejects', function () {
+    $pool = (new TestConnector)->pool([Create::rejectionFor('nope')]);
+
+    expect($pool->send()->wait())->toBeNull();
 });
 
 test('you can use pool with a mock client added and it wont send real requests', function () {
