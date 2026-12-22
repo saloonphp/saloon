@@ -168,7 +168,7 @@ class Pool
         $rejectionHandler = null;
 
         if (! is_null($exceptionHandler)) {
-            $rejectionHandler = static function (mixed $reason, int|string $key, PromiseInterface $poolAggregate) use ($exceptionHandler): void {
+            $rejectionHandler = static function (mixed $reason, mixed $key, PromiseInterface $poolAggregate) use ($exceptionHandler): void {
                 $exceptionHandler(Create::exceptionFor($reason), $key, $poolAggregate);
             };
         }

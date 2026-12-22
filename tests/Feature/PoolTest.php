@@ -108,6 +108,23 @@ test('a pooled promise rejected with a non-throwable reaches the exception handl
     expect($reasons[0]->getReason())->toBe('nope');
 });
 
+test('the exception handler receives keys of any type the iterable yields', function () {
+    $key = new stdClass;
+    $receivedKeys = [];
+
+    $pool = (new TestConnector)->pool((function () use ($key) {
+        yield $key => Create::rejectionFor('nope');
+    })());
+
+    $pool->withExceptionHandler(function (Throwable $reason, mixed $receivedKey) use (&$receivedKeys) {
+        $receivedKeys[] = $receivedKey;
+    });
+
+    $pool->send()->wait();
+
+    expect($receivedKeys)->toBe([$key]);
+});
+
 test('a pool without an exception handler settles when a promise rejects', function () {
     $pool = (new TestConnector)->pool([Create::rejectionFor('nope')]);
 
